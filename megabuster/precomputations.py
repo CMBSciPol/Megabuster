@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     'save_obsmat_precomputation',
+    'save_obsmat_precomputation_masked',
     'compute_eigenspectrum_from_matrices',
 ]
 
@@ -38,6 +39,53 @@ def save_obsmat_precomputation(list_path_obsmat_input, list_path_obsmat_output):
         sparse_matrix = scipy.sparse.load_npz(str(path_obsmat)+add_)
 
         row_indices, column_indices, data = scipy.sparse.find(sparse_matrix)
+
+        logger.info(f"Saving to {path_output}_data.npy, {path_output}_row_indices.npy, {path_output}_column_indices.npy")
+
+    
+        
+        np.save(path_output + "_data.npy", data)
+        np.save(path_output + "_row_indices.npy", row_indices)
+        np.save(path_output + "_column_indices.npy", column_indices)
+
+def save_obsmat_precomputation_masked(
+    list_path_obsmat_input, 
+    list_path_obsmat_output,
+    mask_ring=None,
+):
+
+    if mask_ring is not None:
+        mask_nest = hp.reorder(mask_ring, r2n=True)
+
+        mask_nest_x3 = np.array([mask_nest,mask_nest,mask_nest]).flatten()
+
+        mask_diag = scipy.sparse.diags(mask_nest_x3)
+
+    for i, path_obsmat in enumerate(list_path_obsmat_input):
+        
+        if path_obsmat is None:
+            logger.warning(f"## Path {path_obsmat} is None, skipping computation.")
+            continue
+
+        add_ = ''
+        if not str(path_obsmat).endswith('.npz'):
+            add_ = '.npz'
+        
+        path_output = str(list_path_obsmat_output[i])
+        logger.info(f"Loading obsmat from path {path_obsmat}")
+
+        if os.path.exists(path_output + "_data.npy") and os.path.exists(path_output + "_row_indices.npy") and os.path.exists(path_output + "_column_indices.npy"):
+            logger.warning(f"## Files {path_output}_data.npy, {path_output}_row_indices.npy, {path_output}_column_indices.npy already exist, skipping computation.")
+            continue
+        
+        sparse_matrix = scipy.sparse.load_npz(str(path_obsmat)+add_)
+
+        if mask_ring is not None:
+            masked_obsmat = mask_diag @ sparse_matrix @ mask_diag
+        else:
+            masked_obsmat = sparse_matrix
+
+        row_indices, column_indices, data = scipy.sparse.find(masked_obsmat)
 
         logger.info(f"Saving to {path_output}_data.npy, {path_output}_row_indices.npy, {path_output}_column_indices.npy")
 
