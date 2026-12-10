@@ -127,6 +127,8 @@ def load_matrix_precond(
         array_eigvals = []
         array_eigvecs = []
 
+        n_pix = None
+
         for idx_freq in range(n_freq):
             if path_matrix_eigen_decomp[idx_freq] is None:
                 logger.warning(f"## Path {path_matrix_eigen_decomp[idx_freq]} is None, filling with diagonal_array_fill instead.")
@@ -156,6 +158,8 @@ def load_matrix_precond(
         
         result_unwrapped = contract('fqp,fp,frp->fqr', array_eigvecs, array_eigvals**(power_diagonal), array_eigvecs)
 
+        if n_pix is None:
+            n_pix = n_pix_diagonal
 
         return jnp.array(
         [
